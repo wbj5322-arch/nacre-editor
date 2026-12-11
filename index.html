@@ -114,6 +114,37 @@ main{flex-direction:column}#desk{min-height:0;flex:1 1 auto}aside{border:0;borde
 @media(max-height:870px){.jewelgrid .tile{height:68px;gap:3px}.stone{width:39px;height:39px}}
 @media(max-width:760px){.jewelgrid .tile{height:60px;flex-direction:row;gap:5px}.stone{width:32px;height:32px}.grid.jewelgrid{gap:5px}.tile{font-size:.75rem}}
 
+.stockControls .stockTop{gap:6px}
+.stockTop h3,.stockReset{white-space:nowrap}
+.stockTop .hex{margin-left:auto}
+.stockTop .hex:focus-within{border-color:#728bb0;box-shadow:0 0 0 2px #dfe7f6}
+.stockTop .hex input:focus-visible{outline:none}
+.stockTop .stockReset{font-size:12px;padding:0 1px}
+.stockReset:disabled{color:#848c9d;opacity:.75}
+.stockControls .colors{padding-inline:3px}
+.stockControls .dot{width:clamp(24px,2vw,28px);height:clamp(24px,2vw,28px);flex:none}
+.stockCaption{display:flex;align-items:center;gap:6px}
+.stockCaption .tinted{display:inline-block;width:10px;height:10px;border-radius:50%;border:1px solid #2222}
+.stockProof{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-size:13px;color:#606a7f}
+.stockProof canvas{display:block;width:100%;margin-top:7px;height:clamp(48px,10dvh,82px);object-fit:cover;border-radius:9px;border:1px solid #25293b13}
+.stockActions{gap:9px}
+.stockActions button{height:44px}
+.stockActions .primary{flex:1.7}
+#modal:has(.stockProof){max-height:93dvh}
+#modal:has(.stockProof) #wheel{width:clamp(152px,30dvh,220px);height:clamp(152px,30dvh,220px)}
+@media(max-width:760px){
+ .stockControls .dot{width:clamp(26px,7.7vw,32px);height:clamp(26px,7.7vw,32px)}
+ .stockControls .stockTop{gap:12px}
+ .stockTop .hex input,#modal:has(.stockProof) #custom{font-size:16px}
+ .stockTop .hex input{width:74px}
+ .stockControls .hex button{width:24px;height:24px}
+}
+@media(max-width:480px),(max-height:660px){
+ #modal:has(.stockProof){padding:14px 18px}
+ #modal:has(.stockProof) .stack{gap:10px;margin-top:10px}
+ .stockControls .stockTop{gap:8px}
+}
+
 #tabs{gap:3px}#tabs button{padding-inline:3px;white-space:nowrap}.lensCards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .lensCard{position:relative;padding:3px;display:flex;flex-direction:column;gap:0;border:1px solid var(--line);border-radius:10px;font-size:.8125rem;color:var(--dim);background:#fff;overflow:hidden;min-width:0}.lensCard img{display:block;width:100%;aspect-ratio:1.84;object-fit:cover;border-radius:7px}.lensCard span{padding:8px 0 5px;line-height:1.4}.lensCard i{position:absolute;top:9px;right:9px;border-radius:50%;background:#fff;color:#354967;display:grid;place-items:center;width:18px;height:18px;box-shadow:0 1px 3px #0001}.lensCard.chosen{border-color:#5b7193;background:#f2f5fb;color:#263a58;box-shadow:0 0 0 .5px #5b7193;font-weight:550}
 #lighttotal{font-size:13px;font-variant-numeric:tabular-nums;color:#405b7c}.countBox,.lensPager{display:flex;gap:6px;align-items:center;font-variant-numeric:tabular-nums}.countBox{border-radius:6px;height:30px;border:1px solid #e2e5eb;padding:0 7px;color:var(--dim);font-size:12px}.countBox input{padding:0;width:37px;border:none;height:26px;text-align:center;appearance:textfield;font-size:13px;color:var(--ink)}.countBox input::-webkit-inner-spin-button{appearance:none}.countBox:focus-within{border-color:#6580a9}.countBox input:focus{outline:none}.countRow{flex-wrap:wrap;gap:5px}.countRow .row{gap:8px}#freelabel{font-size:12px}.lensPager{font-size:12px;color:var(--dim);gap:10px}.lensPager button{width:30px;height:28px;font:22px/1 Arial;padding:0}
@@ -569,7 +600,12 @@ function pearlSample(){
 }
 
 const matNames=['雾蓝亚麻','象牙棉纸','冷白细纹纸','湖蓝手工纸','硫酸纸信封','拉丝银版','靛蓝书布','米白压纹纸','夜色绒布','暖灰雾面纸'];
-const matColors=['#B9CFD7','#EDE8E0','#E4E5E3','#9FBFC4','#B3A99A','#B8B8B6','#6D8DAF','#F1EEE7','#211d1d','#BEB7B4'];
+const matColors=['#B9CFD7','#EDE8E0','#E4E5E3','#9FBFC4','#B3A99A','#B8B8B6','#6D8DAF','#F1EEE7','#211D1D','#BEB7B4'];
+const stockColor=(m=S.m)=>S.materialColors[m];
+const darkStock=()=>{
+ const [r,g,b]=rgb(stockColor());
+ return (r*.27+g*.62+b*.11)<105
+};
 const matFx=['ink','deboss','deboss','ink','emboss','chrome','deboss','deboss','ink','ink'];
 const fxNames={ink:'油墨',emboss:'凸印',deboss:'凹印',chrome:'电镀凸字',engrave:'金属凹刻'};
 const methods=m=>m===5?['chrome','engrave']:['ink','emboss','deboss'];
@@ -583,15 +619,19 @@ function switchMaterial(m){
 }
 function fold(x){x=(x+12160)%1216;return x<608?x:1215-x}
 function fiber(map,x,y){return map[fold(y|0)*608+fold(x|0)]}
-const bgCache=new Map();
-function texture(m,amount=100,small=false){
- let key=[m,amount,small].join('_');if(bgCache.has(key))return bgCache.get(key);
- let w=small?360:1920,h=w*1.25,cv=newCanvas(w,h),ct=cv.getContext('2d'),im=ct.createImageData(w,h),a=im.data,r=rand(m*84+56),s=amount/100,col=rgb(matColors[m]),cloth=m===0||m===6,metal=m===5,env=m===4,scale=small?.58:1;
+// Color is independent of the light and grain. Keep a single relief for each resolution.
+const bgCache=new Map(),thumbCache=new Map();
+let fullRelief,smallRelief;
+function surfaceRelief(m,amount,small){
+ const prev=small?smallRelief:fullRelief;
+ if(prev&&prev.m===m&&prev.amount===amount)return prev;
+ const w=small?360:1920,h=w*1.25,tones=new Uint8ClampedArray(w*h);
+ const r=rand(m*84+56),s=amount/100,cloth=m===0||m===6,metal=m===5,env=m===4,scale=small?.58:1;
  const [linen,paper,silver,trace]=maps,thread=Float32Array.from({length:w},()=>r()-.5);
  for(let y=0,i=0;y<h;y++){
  let v=y/h,Y=y*scale;
- for(let x=0;x<w;x++,i+=4){
- let u=x/w,X=x*scale,z=(r()+r()+r()-1.5),light=4.7-4.8*u-5*v,n,alt=0;
+ for(let x=0;x<w;x++,i++){
+ let u=x/w,X=x*scale,z=(r()+r()+r()-1.5),light=4.7-4.8*u-5*v,n;
  if(m===9){light=5-3.8*v-3*u+1.8*Math.cos(u*8+v*.79);n=fiber(paper,X*.81,Y*.81)*.2+fiber(trace,X*.44,Y*.44)*.12+z*9}else if(m===8){light=26*Math.exp(-((u-.068)**2/.19+(v-.24)**2/.15))-17*v+6*Math.sin(6*u-1.8*v)+4*Math.sin(15*u+3*v);n=fiber(linen,X*.94,Y*.94)*.13+fiber(paper,X*.59,Y*.59)*.15+z*7}else if(cloth){
  let bx=X+(m===6?.009:.004)*Y+.63*Math.sin(Y*.018)+.65*Math.cos(X*.006+Y*.004),by=Y-.009*X+.86*Math.sin(X*.013+Y*.007);
  n=fiber(linen,bx,by)*(m===0?.49:.70)+fiber(trace,X*.38+81,Y*.38)*.21+z*10;
@@ -605,7 +645,7 @@ function texture(m,amount=100,small=false){
  n=(m===1?.79:m===7?.68:m===2?.5:.42)*grain+(m===4?.97:m===3?.57:.28)*pulp+dust*.19+z*(m===7?9:7);
  if(m===7)n+=fiber(linen,X*.97,Y*.97)*.077;
  if(env){
- if(u<.085||u>.915||v<.075||v>.925){alt=1;light*=.24;n*=.44}
+ if(u<.085||u>.915||v<.075||v>.925){light*=.24;n*=.44}
  else{
  let flap=(v-.225)*1500,top=u>.195&&u<.805&&v>.162&&v<.878;
  light+=top?12:-5;if(flap>0)light-=13*Math.exp(-flap/5);
@@ -614,9 +654,24 @@ function texture(m,amount=100,small=false){
  }
  }
  }
- let l=light+n*s;
- for(let j=0;j<3;j++)a[i+j]=(alt?[49,43,39][j]:col[j])+l;a[i+3]=255
+ tones[i]=128+light+n*s
  }}
+ const relief={m,amount,w,h,tones};
+ if(small)smallRelief=relief;else fullRelief=relief;
+ return relief
+}
+function paintSurface(cv,relief,color){
+ const {m,w,h,tones}=relief,env=m===4,metal=m===5,col=rgb(color),surround=[49,43,39];
+ cv.width=w;cv.height=h;
+ const ct=cv.getContext('2d'),im=ct.createImageData(w,h),a=im.data;
+ for(let y=0,i=0;y<h;y++){
+  const margin=env&&(y<h*.075||y>h*.925);
+  for(let x=0;x<w;x++,i++){
+   const l=tones[i]-128,p=i*4;
+   const base=env&&(margin||x<w*.085||x>w*.915)?surround:col;
+   a[p]=base[0]+l;a[p+1]=base[1]+l;a[p+2]=base[2]+l;a[p+3]=255
+  }
+ }
  ct.putImageData(im,0,0);ct.scale(w/1200,w/1200);
  if(env){
  ct.fillStyle='#fff9ee4d';ct.beginPath();ct.roundRect(102,112.5,996,226,[0,0,34,34]);ct.fill();
@@ -628,7 +683,15 @@ function texture(m,amount=100,small=false){
  ct.fillStyle=g;ct.beginPath();ct.arc(x,y,13,0,tau);ct.fill();ct.strokeStyle='#fafafa99';ct.lineWidth=.95;ct.stroke()
  }
  }
- let url=cv.toDataURL('image/jpeg',small?.87:.96);if(bgCache.size>13)bgCache.delete(bgCache.keys().next().value);bgCache.set(key,url);return url
+}
+function texture(m,amount=100,small=false){
+ const color=stockColor(m),key=[m,amount,color].join('_'),cache=small?thumbCache:bgCache;
+ if(cache.has(key))return cache.get(key);
+ const cv=newCanvas(1);
+ paintSurface(cv,surfaceRelief(m,amount,small),color);
+ const url=cv.toDataURL('image/jpeg',small?.87:.96);
+ if(cache.size>=(small?20:4))cache.delete(cache.keys().next().value);
+ cache.set(key,url);return url
 }
 
 const prints=new Map(),sources=new Map();
@@ -667,11 +730,11 @@ function bedding(t){
 }
 function impressed(t,fx){
  const m=S.m,ink=fx==='ink',metal=m===5,emboss=fx==='emboss'||fx==='chrome',cloth=m===0||m===6||m===8;
- const key=JSON.stringify([m,fx,t.fx,t.txt,t.font,t.size,t.spacing,t.bold,t.italic,t.color,t.angle,t.depth,t.spread,t.src&&idForImage(t.src),S.texture]);
+ const key=JSON.stringify([m,fx,t.fx,t.txt,t.font,t.size,t.spacing,t.bold,t.italic,t.color,t.angle,t.depth,t.spread,t.src&&idForImage(t.src),S.texture,stockColor()]);
  if(prints.has(key))return prints.get(key);
  const z=bedding(t);if(!z)return null;
  let {w,h,sw,sh,density:D,cv,ctx,mask,m:alpha}=z,a=mask.data;
- const seed=rand(619),color=rgb(m===8&&t.fx==='auto'&&['#293E59','#273953'].includes(t.color)?'#F3EDE3':t.color),pressure=(t.depth??64)/64,wet=(t.spread??(cloth?32:23))/100,base=rgb(matColors[m]),angle=t.angle*Math.PI/180;
+ const seed=rand(619),color=rgb(darkStock()&&t.fx==='auto'&&['#293E59','#273953'].includes(t.color)?'#F3EDE3':t.color),pressure=(t.depth??64)/64,wet=(t.spread??(cloth?32:23))/100,base=rgb(stockColor()),angle=t.angle*Math.PI/180;
  const theta=Math.atan2(.78,.62)-angle,dx=Math.cos(theta),dy=Math.sin(theta),sign=emboss?1:-1;
  let pen=t.kind==='image'?Math.min(t.size*.45,165):t.size;
  let slope=clamp(pen*.021,.87,metal?3:3.65)*(cloth?.92:m===4?1.13:1)*(.83+.17*pressure);
@@ -753,14 +816,14 @@ const designs={
 };
 const svgNS='http://www.w3.org/2000/svg';
 const mkText=(txt,y,size,font,more={})=>({kind:'text',txt,x:600,y,size,font,color:'#293E59',opacity:91,angle:0,fx:'auto',spacing:0,front:false,...more});
-const first=()=>({name:'蓝调情书',shadow:clone(shadows.soft),m:0,texture:100,source:clone(designs.love),groups:[{k:0,c:gems[0][1],ratio:100}],size:20,gap:3,rows:1,mode:'line',rhythm:'flow',direction:'fixed',swing:48,seed:573619,shine:72,light:lightDefaults(),dx:0,dy:0,scale:100,angle:0,changes:{},layers:[mkText('LETTRE D’AMOUR',157,30,'Baskerville',{spacing:9}),mkText('À toi, pour toujours.',1313,45,'Baskerville',{italic:true,spacing:1}),mkText('✦   ✦   ✦',1364,15,'Georgia',{spacing:4})]});
+const first=()=>({name:'蓝调情书',shadow:clone(shadows.soft),m:0,materialColors:matColors.slice(),texture:100,source:clone(designs.love),groups:[{k:0,c:gems[0][1],ratio:100}],size:20,gap:3,rows:1,mode:'line',rhythm:'flow',direction:'fixed',swing:48,seed:573619,shine:72,light:lightDefaults(),dx:0,dy:0,scale:100,angle:0,changes:{},layers:[mkText('LETTRE D’AMOUR',157,30,'Baskerville',{spacing:9}),mkText('À toi, pour toujours.',1313,45,'Baskerville',{italic:true,spacing:1}),mkText('✦   ✦   ✦',1364,15,'Georgia',{spacing:4})]});
 let S=first(),ui={brush:null,tab:'beads',light:null,lightAdd:false,tool:'select',group:0,bead:null,layer:null,zoom:1,pan:[0,0],draft:[],selected:false},points=[],past=[],future=[],lastAction='',timer=0,drag=null,matKey='',defsCache='',drawPath=[],loadKind='',activeSpace=false;
 const msg=(str)=>{clearTimeout(timer);$('#toast').textContent=str;$('#toast').hidden=false;timer=setTimeout(()=>$('#toast').hidden=true,2100)};
 function hist(){ $('#undo').disabled=!past.length;$('#redo').disabled=!future.length;$('#docname').textContent=S.name }
 let lastTime=0;
 function save(key=''){let now=Date.now();if(!key||lastAction!==key||now-lastTime>550){past.push(clone(S));if(past.length>42)past.shift()}lastAction=key;lastTime=now;future=[];hist()}
 function resetFocus(){lightHovered=null;Object.assign(ui,{brush:null,light:null,lightAdd:false,layer:null,bead:null,selected:false,group:0,draft:[],tool:'select',tab:'beads'});$('#float').hidden=true;$('#tips').hidden=true;drag=null}
-function travel(a,b){if(!a.length)return;b.push(clone(S));S=a.pop();lastAction='';let was=ui.tab,id=ui.light;resetFocus();if(was==='light'){ui.tab='light';ui.light=id}all()}
+function travel(a,b){if(!a.length)return;b.push(clone(S));S=a.pop();lastAction='';let was=ui.tab,id=ui.light;resetFocus();if(was==='light'){ui.tab='light';ui.light=id}else if(was==='material')ui.tab='material';all()}
 const polyCache=new Map();
 function flatten(d){
  if(polyCache.has(d))return polyCache.get(d);
@@ -806,7 +869,7 @@ function makePoints(S){
  const pts=list.map((p,i)=>{let q={...p,...S.changes[i]};if(maskPixels)q.border=maskEdge(q,maskPixels);return q});return poseStrand(S,pts)
 }
 function renderMat(){
- let key=S.m+'-'+S.texture;if(matKey===key)return;
+ let key=[S.m,S.texture,stockColor()].join('-');if(matKey===key)return;
  $('#surface').setAttribute('href',texture(S.m,S.texture));matKey=key
 }
 function view(){
@@ -931,6 +994,32 @@ const selectField=(prop,label,v,options)=>'<label class="between">'+label+'<sele
 function colorBox(prop,c){
  return '<div class="between"><h3>颜色</h3><div class="hex">'+btn('color:'+prop,'','','','style="--swatch:'+c+'" aria-label="打开色相环"')+'<input aria-label="十六进制色号" maxlength="7" value="'+c+'" data-hex="'+prop+'"></div></div><div class="colors">'+swatches.map(v=>btn('prop:'+prop+':'+v,'','dot '+(v===c?'active':''),'','aria-label="'+v+'" style="--swatch:'+v+'"')).join('')+btn('color:'+prop,'','dot rainbow','','aria-label="自定义颜色"')+'</div>'
 }
+const stockPalette=[
+ ['暖白','#F6F3ED'],['浅粉','#EBC7CE'],['丁香紫','#CEC5E0'],['雾蓝','#B9CFD7'],
+ ['鼠尾草绿','#B5C4B0'],['酒红','#79364A'],['墨黑','#222432']
+];
+const metalPalette=[
+ ['亮银','#D9DADC'],['香槟金','#DCC08D'],['玫瑰金','#D7A595'],['黄铜','#BD914B'],
+ ['青铜','#8E876A'],['蓝钢','#778EAA'],['枪灰','#494A50']
+];
+const stockNames=['亚麻','棉纸','细纹纸','手工纸','硫酸纸信封','拉丝银版','书布','压纹纸','绒布','雾面纸'];
+function stockControls(){
+ const m=S.m,c=stockColor(),prop='materialColors.'+m,standard=matColors[m];
+ const reset=btn('prop:'+prop+':'+standard,'恢复原色','link stockReset','','title="恢复当前底材的默认颜色"'+(c===standard?' disabled':''));
+ const input='<div class="hex">'+btn('color:'+prop,'','','','style="--swatch:'+c+'" aria-label="打开底材调色盘" aria-haspopup="dialog" title="打开底材调色盘"')+
+  '<input aria-label="底材色号" title="输入六位十六进制色号" spellcheck="false" autocomplete="off" maxlength="7" value="'+c+'" data-hex="'+prop+'"></div>';
+ const palette=(m===5?metalPalette:stockPalette).map(([name,value])=>
+  btn('prop:'+prop+':'+value,'','dot'+(value===c?' active':''),'','title="'+name+' '+value+'" aria-label="'+name+'" aria-pressed="'+(value===c)+'" style="--swatch:'+value+'"')).join('');
+ return '<div class="block stockControls"><div class="between stockTop"><h3>底材颜色</h3>'+input+reset+'</div>'+
+  '<div class="colors" role="group" aria-label="底材色板">'+palette+btn('color:'+prop,'','dot rainbow','','aria-label="自定义底材颜色" title="自定义底材颜色" aria-haspopup="dialog"')+'</div>'+
+  field('texture','纹理',S.texture,0,140,'%')+'</div>'
+}
+function stockTile(name,i){
+ const changed=stockColor(i)!==matColors[i],selected=S.m===i;
+ const tile='<span class="sample" style="background:url('+texture(i,100,true)+') center"></span>';
+ return btn('material:'+i,tile+'<span class="stockCaption">'+(changed?stockNames[i]:name)+(changed?'<span class="tinted" style="background:'+stockColor(i)+'" aria-hidden="true"></span>':'')+'</span>',
+  'surface '+(selected?'active':''),'','aria-pressed="'+selected+'" title="'+name+' · '+stockColor(i)+'"')
+}
 const fonts=['Baskerville','Didot','Snell Roundhand','Apple Chancery','Bodoni 72','Brush Script MT','Times New Roman','Georgia','Helvetica Neue','Arial','Futura','PingFang SC','Songti SC','Kaiti SC','Yuanti SC','Hiragino Sans GB','Microsoft YaHei','SimSun','KaiTi'];
 const fontLabel={'PingFang SC':'苹方','Songti SC':'宋体','Kaiti SC':'楷体','Yuanti SC':'圆体','Hiragino Sans GB':'冬青黑体','Microsoft YaHei':'微软雅黑',SimSun:'宋体（Windows）',KaiTi:'楷体（Windows）'};
 const fontChoices=v=>Object.fromEntries([...new Set([v,...fonts])].map(s=>[s,fontLabel[s]||s]));
@@ -979,7 +1068,7 @@ function panel(keep=false){let S=beadModel();
  foot=btn('generate',drawing()?'生成并添加珠饰':'生成珠饰','primary wide','spark');
  }else{html+=block(field('b.x','横向',Math.round(obj.x),0,1200,'px'),field('b.y','纵向',Math.round(obj.y),0,1500,'px'),btn('resetone','恢复这颗珠子','secondary'),btn('deletebead','移除这颗珠子','secondary danger','delete'));foot=btn('tool:select','完成调整','primary wide','check')}
  }else if(t==='shadow'){html=shadowPanel();foot=btn('tab:beads','返回珠饰','secondary wide')}else if(t==='material'){
- html+=block(head('选择底材'),'<div class="samples">'+matNames.map((n,i)=>btn('material:'+i,'<span class="sample" style="background:url('+texture(i,100,true)+') center"></span>'+n,'surface '+(i===S.m?'active':''))).join('')+'</div>',field('texture','纹理',S.texture,0,140,'%'));
+ html+=stockControls()+block(head('选择底材'),'<div class="samples">'+matNames.map(stockTile).join('')+'</div>');
  html+=block(head('装饰图案'),hint('导入透明 PNG 后，图案会跟随底材呈现'+fxNames[matFx[S.m]]+'效果。可在排版中调整位置和工艺。'));
  foot=btn('decorate','添加装饰图片','primary wide','upload')
  }else{
@@ -1010,18 +1099,41 @@ function showShapes(){
 }
 function colorDialog(prop){
  let cur=getObj(prop)[getKey(prop)],val=cur,bright=1,hue=0,sat=0;
- modal('自定义颜色','<canvas width="440" height="440" id="wheel" aria-label="色相与饱和度"></canvas><label class="range">明度<input id="brightness" type="range" min="0" max="100"></label><div class="row"><span class="bigcolor"></span><input id="custom" aria-label="颜色值" style="width:110px" maxlength="7"></div>'+btn('applycolor','应用颜色','primary'));
+ const stock=prop.startsWith('materialColors.');
+ const proof=stock?'<div class="stockProof"><div>当前颜色<canvas id="currentStock" aria-label="当前底材预览"></canvas></div><div>新颜色<canvas id="nextStock" aria-label="新底材预览"></canvas></div></div>':'';
+ const apply=btn('applycolor','应用颜色','primary');
+ modal(stock?'自定义底材颜色':'自定义颜色',proof+'<canvas width="440" height="440" id="wheel" aria-label="色相与饱和度"></canvas><label class="range">明度<input id="brightness" type="range" min="0" max="100"></label><div class="row"><span class="bigcolor"></span><input id="custom" spellcheck="false" aria-label="颜色值" style="width:110px" maxlength="7"></div>'+(stock?'<div class="pair stockActions">'+btn('close','取消','secondary')+apply+'</div>':apply));
+ const proofLight=stock?surfaceRelief(S.m,S.texture,true):null;
+ if(stock)paintSurface($('#currentStock'),proofLight,cur);
  let cv=$('#wheel'),ctx=cv.getContext('2d'),v=$('#brightness'),input=$('#custom');
  function fromHex(c){let a=rgb(c).map(t=>t/255),[r,g,b]=a,M=Math.max(...a),m=Math.min(...a),d=M-m;bright=M;sat=M?d/M:0;hue=d?(((M===r?(g-b)/d:M===g?2+(b-r)/d:4+(r-g)/d)+6)%6)/6:0;v.value=bright*100}
  function hsv(h,s,b){return [5,3,1].map(n=>{let k=(n+6*h)%6;return Math.round(255*b*(1-s*Math.max(0,Math.min(k,4-k,1))))})}
+ // The hue wheel is static. Dragging only changes the marker, value and tint proof.
+ const disk=newCanvas(440),dc=disk.getContext('2d'),im=dc.createImageData(440,440);
+ for(let y=0,j=0;y<440;y++)for(let x=0;x<440;x++,j+=4){
+  let s=Math.hypot(x-220,y-220)/207;if(s>1)continue;
+  const h=(Math.atan2(y-220,x-220)/tau+1)%1,c=hsv(h,s,1);
+  im.data[j]=c[0];im.data[j+1]=c[1];im.data[j+2]=c[2];im.data[j+3]=255
+ }
+ dc.putImageData(im,0,0);
  function paint(){
- let im=ctx.createImageData(440,440);for(let y=0,j=0;y<440;y++)for(let x=0;x<440;x++,j+=4){let s=Math.hypot(x-220,y-220)/207;if(s>1)continue;let h=(Math.atan2(y-220,x-220)/tau+1)%1;let c=hsv(h,s,bright);im.data[j]=c[0];im.data[j+1]=c[1];im.data[j+2]=c[2];im.data[j+3]=255}
- ctx.putImageData(im,0,0);ctx.beginPath();ctx.arc(220+207*sat*Math.cos(tau*hue),220+207*sat*Math.sin(tau*hue),11,0,tau);ctx.strokeStyle='#1f2e43';ctx.lineWidth=7;ctx.stroke();ctx.strokeStyle='white';ctx.lineWidth=4;ctx.stroke();
- val='#'+hsv(hue,sat,bright).map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();input.value=val;$('.bigcolor').style.background=val;v.style.setProperty('--pct',v.value+'%')
+ ctx.clearRect(0,0,440,440);ctx.drawImage(disk,0,0);
+ ctx.save();ctx.globalCompositeOperation='source-atop';ctx.fillStyle='rgba(0,0,0,'+(1-bright)+')';ctx.fillRect(0,0,440,440);ctx.restore();
+ ctx.beginPath();ctx.arc(220+207*sat*Math.cos(tau*hue),220+207*sat*Math.sin(tau*hue),11,0,tau);ctx.strokeStyle='#1f2e43';ctx.lineWidth=7;ctx.stroke();ctx.strokeStyle='white';ctx.lineWidth=4;ctx.stroke();
+ val='#'+hsv(hue,sat,bright).map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();input.value=val;$('.bigcolor').style.background=val;v.style.setProperty('--pct',v.value+'%');
+ if(stock)paintSurface($('#nextStock'),proofLight,val);
+ input.setCustomValidity('')
  }
  function pick(e){let box=cv.getBoundingClientRect(),x=(e.clientX-box.left)/box.width-.5,y=(e.clientY-box.top)/box.height-.5;hue=(Math.atan2(y,x)/tau+1)%1;sat=Math.min(1,Math.hypot(x,y)*440/207);paint()}
  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pick(e)};cv.onpointermove=e=>{if(cv.hasPointerCapture(e.pointerId))pick(e)};v.oninput=()=>{bright=v.value/100;paint()};input.oninput=()=>{let c=hex(input.value);if(c){fromHex(c);paint()}};
- fromHex(cur);paint();$('[data-action="applycolor"]').onclick=()=>{if(!hex(input.value)){input.focus();return}setProp(prop,hex(input.value));$('#modal').close();panel(true)};
+ fromHex(cur);paint();
+ const applyButton=$('[data-action="applycolor"]');
+ applyButton.onclick=()=>{
+  const next=hex(input.value);
+  if(!next){input.setCustomValidity('请输入六位十六进制色号，例如 #EBC7CE');input.reportValidity();return}
+  setProp(prop,next);$('#modal').close();panel(true)
+ };
+ input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();applyButton.click()}};
 }
 
 function finishOptions(t){
@@ -1086,17 +1198,20 @@ function commitLightCount(el){
 document.addEventListener('change',e=>{if(e.target.id==='lightcount')commitLightCount(e.target)});
 document.addEventListener('keydown',e=>{if(e.target.type==='number'&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
 
-const getKey=prop=>prop.split('.').at(-1),getObj=prop=>prop.startsWith('shadow.')?S.shadow:prop.startsWith('b.')?points[ui.bead]:prop.startsWith('g.')?beadModel().groups[ui.group]:prop.startsWith('l.')?S.layers[ui.layer]:beadModel();
+const getKey=prop=>prop.split('.').at(-1),getObj=prop=>prop.startsWith('materialColors.')?S.materialColors:prop.startsWith('shadow.')?S.shadow:prop.startsWith('b.')?points[ui.bead]:prop.startsWith('g.')?beadModel().groups[ui.group]:prop.startsWith('l.')?S.layers[ui.layer]:beadModel();
 function hex(s){let c=s.trim().replace(/^#/,'');return /^[a-f0-9]{6}$/i.test(c)?'#'+c.toUpperCase():null}
 function setProp(prop,v,memorize=true){
  if(prop==='shine'||prop.startsWith('light.')||prop.startsWith('single.')){setLightValue(prop,v,memorize);return}let obj=getObj(prop),k=getKey(prop);if(!obj)return;
  if(typeof obj[k]==='boolean')v=v===true||v==='true';if(obj[k]===v)return;
  if(drawing()){obj[k]=v;return}if(memorize)save(typeof v==='number'||k==='txt'?prop:'');
+ if(prop.startsWith('materialColors.')){
+  obj[k]=v;clearTimeout(ui.mt);renderMat();renderLayers();return
+ }
  if(prop==='direction'||prop==='swing'){obj[k]=v;redrawPose();return}
  if(prop.startsWith('shadow.')){obj[k]=v;renderShadow();$$('[data-action^="shadowpreset:"]').forEach(el=>{let p=shadows[el.dataset.action.split(':')[1]];if(p)el.classList.toggle('active',S.shadow.on&&['opacity','blur','x','y'].every(j=>S.shadow[j]===p[j]))})}
  else if(prop.startsWith('b.')){S.changes[ui.bead]={...S.changes[ui.bead],[k]:v};obj[k]=v;renderBeads(false)}
  else if(prop.startsWith('l.')){if(k==='fx'&&v==='auto'){delete obj.onFiber;delete obj.onMetal}if(k==='fx'&&v!=='original'&&v!=='auto'&&!methods(S.m).includes(v))return;obj[k]=v;renderLayers();overlay()}
- else if(prop==='texture'){S.texture=v;clearTimeout(ui.mt);ui.mt=setTimeout(renderMat,110)}
+ else if(prop==='texture'){S.texture=v;clearTimeout(ui.mt);ui.mt=setTimeout(()=>{renderMat();renderLayers()},110)}
  else{obj[k]=v;renderBeads()}
 }
 function updateInputs(prop,v){
@@ -1127,7 +1242,7 @@ function setTool(k){
  if(['fine','draw','shape'].includes(k))ui.tab='beads';if(k==='shape')showShapes();
  toolsBar();panel();overlay()
 }
-function addText(){save();S.layers.push(mkText('双击编辑文字',750,108,'Baskerville',{color:S.m===6||S.m===8?'#F5F2EA':'#273953'}));renderLayers();chooseLayer(S.layers.length-1);let txt=$('textarea');txt.focus();txt.select()}
+function addText(){save();S.layers.push(mkText('双击编辑文字',750,108,'Baskerville',{color:darkStock()||(S.m===6&&stockColor()===matColors[6])?'#F5F2EA':'#273953'}));renderLayers();chooseLayer(S.layers.length-1);let txt=$('textarea');txt.focus();txt.select()}
 function chooseLayer(i){if(drawing()){drawPath=[];ui.draft=[];ui.brush=null;ui.group=0}ui.light=lightHovered=null;ui.lightAdd=false;
  ui.layer=i;ui.tab='type';ui.tool='select';ui.selected=false;ui.bead=null;$('#float').hidden=true;panel();toolsBar();overlay();
 }
@@ -1156,7 +1271,7 @@ async function localFont(){
  modal('选择本机字体','<p>输入已安装的字体家族名，例如「宋体」或 Didot。若未安装，浏览器会使用备用字体。</p><input id="fontname" placeholder="字体家族名">'+btn('setfont','使用字体','primary'))
 }
 function showHelp(){
- modal('使用帮助','<p><b>画出珠饰</b><br>手绘、导入轮廓、选择图形或将文字转成珠饰，都会添加新图层。选择画布上的珠饰，或在「珠饰图层」中切换。每层独立调整材质、投影和星芒。整版样稿会替换画板，可撤销。导入轮廓时，透明底或浅底深色 PNG 效果更好。</p><p><b>珠子朝向</b><br>沿轮廓排布时可选「沿走向」。选择「随机」后，拖动摆幅或点「换一组」只会改变本层朝向。手动旋转过的珠子会保留角度，可在「单珠调整」中恢复图层朝向。</p><p><b>文字排珠</b><br>在左侧点「文字排珠」，输入文字并选择字体。预览后点「生成珠饰」，珠子会沿字形轮廓排成新图层。要添加普通文字，请在「排版」中点「添加文字」。</p><p><b>星芒</b><br>在「星芒」调节密度，或输入自动生成的数量。手动添加的光点单独保留。点击光点可调整大小、亮度和质感，用 Delete 删除，Esc 结束调整。选「只看星芒」可隐藏珠饰与投影。</p><p><b>单珠调整</b><br>用「选择」移动整个图层。用「单珠调整」点选一颗珠子，即可拖动、缩放、旋转、更换珠子或按 Delete 删除。</p><p class="sub">V 选择　P 手绘　T 文字排珠　A 单珠调整<br>空格拖动画布　⌘/Ctrl + Z 撤销　Esc 取消选择<br>点击作品名可保存或打开工程。工程与图片都在本地处理。</p>'+btn('close','知道了','primary'))
+ modal('使用帮助','<p><b>画出珠饰</b><br>手绘、导入轮廓、选择图形或将文字转成珠饰，都会添加新图层。选择画布上的珠饰，或在「珠饰图层」中切换。每层独立调整材质、投影和星芒。整版样稿会替换画板，可撤销。导入轮廓时，透明底或浅底深色 PNG 效果更好。</p><p><b>底材颜色</b><br>在「底材」中点选色块、输入六位色号或用彩色圆环调色。每种底材分别保存颜色，点「恢复原色」只还原当前底材。</p><p><b>珠子朝向</b><br>沿轮廓排布时可选「沿走向」。选择「随机」后，拖动摆幅或点「换一组」只会改变本层朝向。手动旋转过的珠子会保留角度，可在「单珠调整」中恢复图层朝向。</p><p><b>文字排珠</b><br>在左侧点「文字排珠」，输入文字并选择字体。预览后点「生成珠饰」，珠子会沿字形轮廓排成新图层。要添加普通文字，请在「排版」中点「添加文字」。</p><p><b>星芒</b><br>在「星芒」调节密度，或输入自动生成的数量。手动添加的光点单独保留。点击光点可调整大小、亮度和质感，用 Delete 删除，Esc 结束调整。选「只看星芒」可隐藏珠饰与投影。</p><p><b>单珠调整</b><br>用「选择」移动整个图层。用「单珠调整」点选一颗珠子，即可拖动、缩放、旋转、更换珠子或按 Delete 删除。</p><p class="sub">V 选择　P 手绘　T 文字排珠　A 单珠调整<br>空格拖动画布　⌘/Ctrl + Z 撤销　Esc 取消选择<br>点击作品名可保存或打开工程。工程与图片都在本地处理。</p>'+btn('close','知道了','primary'))
 }
 function act(action){
  let [a,b,c]=action.split(':'),d=$('#modal'),i=Number(b);
@@ -1261,6 +1376,7 @@ viewport.addEventListener('pointerup',endDrag);viewport.addEventListener('pointe
 viewport.addEventListener('dblclick',e=>{if(ui.layer!=null&&$('textarea')){$('textarea').focus();$('textarea').select()}});
 viewport.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();changeZoom(Math.exp(-e.deltaY*.008))}else if(ui.zoom>1){e.preventDefault();ui.pan[0]-=e.deltaX;ui.pan[1]-=e.deltaY;view()}},{passive:false});
 window.addEventListener('keydown',e=>{
+ if(e.target.matches('[data-hex]')&&e.key==='Enter'&&!e.isComposing){e.preventDefault();e.target.blur();return}
  if($('#modal').open||(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)&&e.target.type!=='range'))return;
  let k=e.key.toLowerCase();
  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();if(ui.tool==='draw'){if(ui.draft.length&&!e.shiftKey)act('less')}else act(e.shiftKey?'redo':'undo');return}
@@ -1385,6 +1501,11 @@ function validateProject(o,isPart=false){
  if(!/^[0-9]{1,5}$/.test(key))throw Error();let p={};if(v.c)p.c=color(v.c);if(v.k!=null)p.k=kind(v.k);for(let k of ['x','y','a','d'])if(v[k]!=null)p[k]=k==='d'?number(v[k],1,500):number(v[k],-99999,99999);if(v.hidden)p.hidden=true;s.changes[key]=p
  }
  if(isPart)return strandOf(s);
+ // Older Nacre projects did not store per-material tints.
+ if(d.materialColors!=null){
+  const colors=arr(d.materialColors,matColors.length);
+  colors.forEach((value,index)=>{s.materialColors[index]=color(value)})
+ }
  s.others=arr(d.others??[],2000).map(item=>validateProject({nacre:1,design:{...strandOf(item),name:d.name,m:d.m,texture:d.texture}},true));s.current=number(d.current??0,0,s.others.length);if(!Number.isInteger(s.current))throw Error();
  s.layers=arr(d.layers,250).map(l=>{
  let t={kind:choice(l.kind,['text','image']),x:number(l.x,-10000,10000),y:number(l.y,-10000,10000),size:number(l.size,0,2000),opacity:number(l.opacity,0,100),angle:number(l.angle,-180,180),color:color(l.color),front:!!l.front,fx:choice(l.fx,[...Object.keys(fxNames),'original','auto','bleed'])};
